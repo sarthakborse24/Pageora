@@ -1,4 +1,3 @@
-import sharp from 'sharp'
 import fs from 'node:fs'
 import PDFDocument from 'pdfkit'
 
@@ -9,16 +8,23 @@ const titles = [
   [17396, 'The Secret Garden', 'Frances Hodgson Burnett', 89, /^CHAPTER [IVXL]+$/],
   [35, 'The Time Machine', 'H. G. Wells', 30, /^([IVX]+\.|Epilogue)/],
   [1661, 'The Adventures of Sherlock Holmes', 'Arthur Conan Doyle', 23, /^[IVX]+\. [A-Z]/],
+  [11, 'Alice’s Adventures in Wonderland', 'Lewis Carroll', 29, /^CHAPTER [IVX]+\./],
+  [345, 'Dracula', 'Bram Stoker', 84, /^CHAPTER [IVX]+$/],
+  [120, 'Treasure Island', 'Robert Louis Stevenson', 110, /^(PART [A-Z]+--|[IVX]+ [A-Z“])/],
+  [55, 'The Wonderful Wizard of Oz', 'L. Frank Baum', 46, /^(Introduction$|Chapter [IVX]+\b)/],
+  [174, 'The Picture of Dorian Gray', 'Oscar Wilde', 32, /^(THE PREFACE|CHAPTER [IVX]+\.)$/],
+  [45, 'Anne of Green Gables', 'L. M. Montgomery', 53, /^CHAPTER [IVX]+\./],
 ]
-await sharp('work/hero.png').webp({ quality: 92 }).toFile('public/valley.webp')
-
+const selected = new Set(process.argv.slice(2))
+const previous = selected.size ? JSON.parse(fs.readFileSync('src/classics.json', 'utf8')) : []
 const records = []
-for (const [index, [id, title, author, start, heading]] of titles.entries()) {
+for (const [id, title, author, start, heading] of titles) {
+  const existing = previous.find((b) => b.id === String(id))
+  if (existing && !selected.has(existing.id)) {
+    records.push(existing)
+    continue
+  }
   const base = 'public/books/' + id
-  await sharp('work/covers.png')
-    .extract({ left: [1, 419, 837][index % 3], top: index < 3 ? 1 : 628, width: 416, height: 625 })
-    .jpeg({ quality: 96 })
-    .toFile(base + '.jpg')
   let raw = fs
     .readFileSync('work/' + id + '.txt', 'utf8')
     .split(/\*\*\* START.*?\*\*\*/)[1]
@@ -26,6 +32,9 @@ for (const [index, [id, title, author, start, heading]] of titles.entries()) {
     .trim()
     .replaceAll('\r', '')
   if (id === 17396) raw = raw.split('Transcriber')[0]
+  // The source repeats XXVII in place of XVII before the doctor's second chapter.
+  if (id === 120) raw = raw.replace(/XXVII(?=\s+Narrative Continued)/, 'XVII')
+  if (id === 345) raw = raw.slice(0, raw.indexOf('THE END') + 'THE END'.length)
   if (id === 64317) raw = raw.slice(raw.indexOf('I\n\nIn my younger'))
   let body = raw
     .split('\n')
@@ -88,4 +97,4 @@ for (const [index, [id, title, author, start, heading]] of titles.entries()) {
   console.log(title, pages, chapters)
   records.push({ id: String(id), title, author, pages })
 }
-fs.writeFileSync('src/classics.json', JSON.stringify(records, null, 2))
+fs.writeFileSync('src/classics.json', JSON.stringify(records, null, 2) + '\n')

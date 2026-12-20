@@ -1,3 +1,4 @@
+import classics from '../src/classics.json' with { type: 'json' }
 import { test, expect } from '@playwright/test'
 import PDFKit from 'pdfkit'
 test('edge click, dragging, animation, selection, editing, custom shortcut', async ({ page: p }) => {
@@ -52,7 +53,7 @@ test('canceling a password prompt releases the upload queue', async ({ page: p }
   await p.getByLabel('PDF password').press('Escape')
   await expect(p.getByRole('status')).toContainText('canceled')
   await expect(p.getByText('Add PDFs')).toBeEnabled()
-  await expect(p.locator('.book')).toHaveCount(6)
+  await expect(p.locator('.book')).toHaveCount(classics.length)
 })
 test.describe('mobile', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })

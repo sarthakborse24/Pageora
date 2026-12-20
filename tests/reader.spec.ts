@@ -1,3 +1,4 @@
+import classics from '../src/classics.json' with { type: 'json' }
 import { test, expect, type Page } from '@playwright/test'
 import { PDFDocument, degrees } from 'pdf-lib'
 import { readFileSync } from 'node:fs'
@@ -29,7 +30,7 @@ test.beforeEach(async ({ page }) => {
     if (c.type() === 'error') console.error(c.text().slice(0, 200))
   })
   await page.goto('/')
-  await expect(page.locator('.book')).toHaveCount(6)
+  await expect(page.locator('.book')).toHaveCount(classics.length)
 })
 test('upload, auto-rotate, ranges, blank page, annotations, undo, export and reopening', async ({
   page: p,
@@ -163,7 +164,7 @@ test('collections, favorites, backup, clear and restore', async ({ page: p }) =>
   await p
     .locator('input[accept=".zip"]')
     .setInputFiles({ name: 'restore.zip', mimeType: 'application/zip', buffer: readFileSync(backup) })
-  await expect(p.locator('.book')).toHaveCount(7)
+  await expect(p.locator('.book')).toHaveCount(classics.length + 1)
   await btn(p, 'Collections').click()
   await p.getByText('Summer').click()
   await open(p, 'Example')

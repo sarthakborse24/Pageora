@@ -1,3 +1,4 @@
+import classics from '../src/classics.json' with { type: 'json' }
 import { test, expect, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
@@ -52,12 +53,12 @@ test('production protections apply to the online and offline library', async ({ 
   const cached = await page.reload()
   expect(cached!.fromServiceWorker()).toBe(true)
   expect(cached!.headers()['content-security-policy']).toBe(csp)
-  await expect(page.locator('.book')).toHaveCount(6)
+  await expect(page.locator('.book')).toHaveCount(classics.length)
 })
 
 test('invalid backup data and failed settings writes leave the library intact', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('.book')).toHaveCount(6)
+  await expect(page.locator('.book')).toHaveCount(classics.length)
   await page.getByLabel('Settings').click()
   const original = await exportBackup(page)
   const before = await page.evaluate(() => localStorage.pageora)
@@ -76,7 +77,7 @@ test('invalid backup data and failed settings writes leave the library intact', 
     await restore(page, files)
     await expect.poll(() => errors[0]).toContain(message)
     page.off('dialog', listener)
-    await expect(page.locator('.book')).toHaveCount(6)
+    await expect(page.locator('.book')).toHaveCount(classics.length)
     expect(await page.evaluate(() => localStorage.pageora)).toBe(before)
   }
   await failed(entries({ prefs: { ...data.prefs, theme: 'unknown' } }), 'Invalid backup settings')
@@ -100,7 +101,7 @@ test('invalid backup data and failed settings writes leave the library intact', 
   })
   await failed(entries({ books: [], prefs: { ...data.prefs, dark: true } }), 'Storage full')
   await page.reload()
-  await expect(page.locator('.book')).toHaveCount(6)
+  await expect(page.locator('.book')).toHaveCount(classics.length)
 })
 
 test('protected imports keep the original, omit decrypted previews and require unlock after restore', async ({

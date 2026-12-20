@@ -34,5 +34,41 @@
     "title": "The Adventures of Sherlock Holmes",
     "author": "Arthur Conan Doyle",
     "pages": 400
+  },
+  {
+    "id": "11",
+    "title": "Alice’s Adventures in Wonderland",
+    "author": "Lewis Carroll",
+    "pages": 109
+  },
+  {
+    "id": "345",
+    "title": "Dracula",
+    "author": "Bram Stoker",
+    "pages": 559
+  },
+  {
+    "id": "120",
+    "title": "Treasure Island",
+    "author": "Robert Louis Stevenson",
+    "pages": 266
+  },
+  {
+    "id": "55",
+    "title": "The Wonderful Wizard of Oz",
+    "author": "L. Frank Baum",
+    "pages": 160
+  },
+  {
+    "id": "174",
+    "title": "The Picture of Dorian Gray",
+    "author": "Oscar Wilde",
+    "pages": 301
+  },
+  {
+    "id": "45",
+    "title": "Anne of Green Gables",
+    "author": "L. M. Montgomery",
+    "pages": 395
   }
 ]

@@ -103,13 +103,29 @@ export const db = new Dexie('Pageora') as Dexie & {
   meta: Table<{ key: string; shelves: string[] }, string>
 }
 db.version(1).stores({ books: 'id', files: 'id', days: 'date', meta: 'key' })
+const starterBooks: Book[] = classics.map((b, i) => ({
+  ...empty,
+  ...b,
+  cover: '/books/' + b.id + '.jpg',
+  added: -i,
+}))
+
+// Only add the second set once. Respect readers who cleared the starter shelf.
+db.version(2)
+  .stores({})
+  .upgrade(async (tx) => {
+    const books = tx.table<Book, string>('books')
+    const original = ['64317', '1342', '2701', '17396', '35', '1661']
+    if (!(await books.where('id').anyOf(original).count())) return
+    const additions = ['11', '345', '120', '55', '174', '45']
+    await books.bulkAdd(starterBooks.filter((book) => additions.includes(book.id)))
+  })
+
 export async function start() {
   await db.transaction('rw', db.books, db.meta, async () => {
     if (await db.meta.get('library')) return
     await db.meta.add({ key: 'library', shelves: [] })
-    await db.books.bulkAdd(
-      classics.map((b, i) => ({ ...empty, ...b, cover: '/books/' + b.id + '.jpg', added: -i })),
-    )
+    await db.books.bulkAdd(starterBooks)
   })
 }
 export async function source(id: string) {

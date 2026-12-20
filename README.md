@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL Vite prints. Drag one or more PDFs onto the library or use **Add PDFs**. The initial shelf includes six removable editions of classic novels. Only reading activity generates progress and history. Book options are under the three dots by each title.
+Open the URL Vite prints. Drag one or more PDFs onto the library or use **Add PDFs**. The initial shelf includes twelve removable editions of classic novels. Only reading activity generates progress and history. Book options are under the three dots by each title.
 
 ## Reading
 
@@ -35,7 +35,7 @@ Publish the contents of **dist** at the root of a static HTTPS origin. The repos
 
 Use a dedicated origin for the library. The build derives `dist/_headers` for Cloudflare Pages and Netlify from `vercel.json`. Include that file when publishing. On other hosts, configure the same response headers on the server. The HTML fallback cannot enforce framing restrictions. The policy allows same-origin scripts, workers and connections, WebAssembly for PDF and OCR processing, and inline styles for the reader. Check the homepage response headers and offline reload after deployment.
 
-The production service worker preloads the interface, six PDFs, fonts, dictionary, PDF.js worker and Tesseract orientation model. Allow about 27 MB for initial caching. Check **Settings → Available offline** before disconnecting. Offline support is active on HTTPS and localhost in production builds. The development server intentionally skips service worker registration. Each origin, including each port, has a separate library.
+The production service worker preloads the interface, twelve PDFs, fonts, dictionary, PDF.js worker and Tesseract orientation model. Allow about 35 MB for initial caching. Check **Settings → Available offline** before disconnecting. Offline support is active on HTTPS and localhost in production builds. The development server intentionally skips service worker registration. Each origin, including each port, has a separate library.
 
 ## Privacy and recovery
 
@@ -67,7 +67,9 @@ The suite starts its own preview server on port 5297. It covers real PDF renderi
 
 ## Assets and sources
 
-The static editions in `public/books` were typeset with PDFKit from the Project Gutenberg plain-text editions of [The Great Gatsby](https://www.gutenberg.org/ebooks/64317), [Pride and Prejudice](https://www.gutenberg.org/ebooks/1342), [Moby Dick](https://www.gutenberg.org/ebooks/2701), [The Secret Garden](https://www.gutenberg.org/ebooks/17396), [The Time Machine](https://www.gutenberg.org/ebooks/35) and [The Adventures of Sherlock Holmes](https://www.gutenberg.org/ebooks/1661). The text preparation script omits front matter and illustration markers. [Artwork prompts and file locations](ARTWORK.md) document the generated landscape, covers and desktop texture.
+The static editions in `public/books` were typeset with PDFKit from the Project Gutenberg plain-text editions of [The Great Gatsby](https://www.gutenberg.org/ebooks/64317), [Pride and Prejudice](https://www.gutenberg.org/ebooks/1342), [Moby Dick](https://www.gutenberg.org/ebooks/2701), [The Secret Garden](https://www.gutenberg.org/ebooks/17396), [The Time Machine](https://www.gutenberg.org/ebooks/35) and [The Adventures of Sherlock Holmes](https://www.gutenberg.org/ebooks/1661). The text preparation script omits front matter and illustration markers. [Artwork prompts and file locations](ARTWORK.md) document the cover sources, generated landscape and desktop texture.
 
-The offline definitions are extracted from [Webster’s Unabridged Dictionary](https://www.gutenberg.org/ebooks/29765). To regenerate the compressed index, save that edition’s UTF-8 plain text to `work/webster.txt` and run `node tools/dictionary.mjs`. Optional book regeneration uses `tools/books.mjs` with the original numbered text files in `work` and the generated cover sheet and landscape. The ready-built assets are included, so normal installation needs no content downloads. Third-party package notices are generated at `public/notices.txt` during the production build.
+The second set includes [Alice’s Adventures in Wonderland](https://www.gutenberg.org/ebooks/11), [Dracula](https://www.gutenberg.org/ebooks/345), [Treasure Island](https://www.gutenberg.org/ebooks/120), [The Wonderful Wizard of Oz](https://www.gutenberg.org/ebooks/55), [The Picture of Dorian Gray](https://www.gutenberg.org/ebooks/174) and [Anne of Green Gables](https://www.gutenberg.org/ebooks/45). Project Gutenberg lists these texts as public domain in the United States. Check local copyright terms before distributing them elsewhere. Existing libraries that retain any of the first six titles receive the second set once. Cleared libraries and removed titles stay removed.
+
+The offline definitions are extracted from [Webster’s Unabridged Dictionary](https://www.gutenberg.org/ebooks/29765). To regenerate the compressed index, save that edition’s UTF-8 plain text to `work/webster.txt` and run `node tools/dictionary.mjs`. Optional book regeneration uses `tools/books.mjs` with the original numbered text files in `work` and the existing cover JPEGs in `public/books`. The ready-built assets are included, so normal installation needs no content downloads. Third-party package notices are generated at `public/notices.txt` during the production build.
 

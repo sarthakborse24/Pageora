@@ -1,6 +1,6 @@
 # Pageora artwork
 
-Generated with the built-in imagegen tool. The landscape is stored in public/valley.webp. The six panels of the cover sheet are stored in public/books as JPEGs and embedded on the first pages of the corresponding PDFs.
+The landscape and desk texture were generated with the built-in imagegen tool.
 
 ## Landscape
 
@@ -8,7 +8,21 @@ Use case: illustration-story. Create a lush, sophisticated panoramic editorial l
 
 ## Covers
 
-Use case: illustration-story. A square full bleed contact sheet of SIX spectacular bestselling literary book COVER DESIGNS, in a precise 3 column by 2 row grid. Every cover is a flat front face perfectly rectangular vertical 2:3, edge-to-edge, no gaps, absolutely no margins, no mockup, no spines, no backgrounds. Art direct each separately in stunning mid-century vintage screenprint, richly textured print and large confident high contrast typography, like premium illustrated Penguin hardcover classics. Striking color variations. Each has ONLY its title and author, spelled precisely. No logos. Top left: very deep midnight navy blue art deco ornate gold geometrical rays, fireworks, night skyline of 1920s Manhattan and gold mirrored reflections, elegant huge gold type "THE GREAT GATSBY" and small "F. SCOTT FITZGERALD". Top middle: soft warm pink blush paper, winding branches of colorful red and coral English roses with dark green leaves around the edges, small Regency lady in flowing dress, dark serif text "Pride and Prejudice" and "Jane Austen". Top right: tumultuous ocean in indigo, teal blue and white, enormous white sperm whale rises over a tiny sailing ship, bold white letters "MOBY DICK" and "HERMAN MELVILLE". Bottom left: lush dark forest green, golden key and ornate arched secret door in an overgrown walled English garden with little red and yellow flowers, yellow ivory hand-lettered "The Secret Garden" and "Frances Hodgson Burnett". Bottom middle: bold orange and vermilion sky and graphic black silhouetted retro futuristic city, huge cream sun and man in black walking on hill, large block typography "THE TIME MACHINE" and "H. G. WELLS". Bottom right: rich burgundy background, beautiful antique ornate gold filigree borders, cameo profile of a Victorian detective with cap and pipe, creamy gold lettering "The Adventures of Sherlock Holmes" and "Arthur Conan Doyle". Equal widths and equal heights across all six designs.
+The twelve JPEGs in public/books come from the illustrated EPUB editions below. Each PDF uses its shelf image as the first page. For The Secret Garden we used the full cover.jpg instead of the smaller cover-tb.jpg.
+
+- [The Great Gatsby](https://www.gutenberg.org/ebooks/64317) · [EPUB source](https://www.gutenberg.org/cache/epub/64317/pg64317-images-3.epub) · 64317.jpg
+- [Pride and Prejudice](https://www.gutenberg.org/ebooks/1342) · [EPUB source](https://www.gutenberg.org/cache/epub/1342/pg1342-images-3.epub) · 1342.jpg
+- [Moby Dick](https://www.gutenberg.org/ebooks/2701) · [EPUB source](https://www.gutenberg.org/cache/epub/2701/pg2701-images-3.epub) · 2701.jpg
+- [The Secret Garden](https://www.gutenberg.org/ebooks/17396) · [EPUB source](https://www.gutenberg.org/cache/epub/17396/pg17396-images-3.epub) · 17396.jpg
+- [The Time Machine](https://www.gutenberg.org/ebooks/35) · [EPUB source](https://www.gutenberg.org/cache/epub/35/pg35-images-3.epub) · 35.jpg
+- [The Adventures of Sherlock Holmes](https://www.gutenberg.org/ebooks/1661) · [EPUB source](https://www.gutenberg.org/cache/epub/1661/pg1661-images-3.epub) · 1661.jpg
+
+- [Alice’s Adventures in Wonderland](https://www.gutenberg.org/ebooks/11) · [EPUB source](https://www.gutenberg.org/cache/epub/11/pg11-images-3.epub) · 11.jpg
+- [Dracula](https://www.gutenberg.org/ebooks/345) · [EPUB source](https://www.gutenberg.org/cache/epub/345/pg345-images-3.epub) · 345.jpg
+- [Treasure Island](https://www.gutenberg.org/ebooks/120) · [EPUB source](https://www.gutenberg.org/cache/epub/120/pg120-images-3.epub) · 120.jpg
+- [The Wonderful Wizard of Oz](https://www.gutenberg.org/ebooks/55) · [EPUB source](https://www.gutenberg.org/cache/epub/55/pg55-images-3.epub) · 55.jpg
+- [The Picture of Dorian Gray](https://www.gutenberg.org/ebooks/174) · [EPUB source](https://www.gutenberg.org/cache/epub/174/pg174-images-3.epub) · 174.jpg
+- [Anne of Green Gables](https://www.gutenberg.org/ebooks/45) · [EPUB source](https://www.gutenberg.org/cache/epub/45/pg45-images-3.epub) · 45.jpg
 
 ## Desk texture in public/oak.webp
 
