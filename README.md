@@ -33,12 +33,16 @@ npm run preview
 
 Publish the contents of **dist** at the root of a static HTTPS origin. The repository includes Netlify and Vercel configuration. For a Git-based deployment, choose the project root, run `npm run build` and publish `dist`. You can also drop the entire built folder onto a static host. Opening index.html directly from disk will not start the app.
 
+Use a dedicated origin for the library. The build derives `dist/_headers` for Cloudflare Pages and Netlify from `vercel.json`. Include that file when publishing. On other hosts, configure the same response headers on the server. The HTML fallback cannot enforce framing restrictions. The policy allows same-origin scripts, workers and connections, WebAssembly for PDF and OCR processing, and inline styles for the reader. Check the homepage response headers and offline reload after deployment.
+
 The production service worker preloads the interface, six PDFs, fonts, dictionary, PDF.js worker and Tesseract orientation model. Allow about 27 MB for initial caching. Check **Settings → Available offline** before disconnecting. Offline support is active on HTTPS and localhost in production builds. The development server intentionally skips service worker registration. Each origin, including each port, has a separate library.
 
 ## Privacy and recovery
 
 - IndexedDB holds imported file blobs separately from book metadata, annotations and daily reading totals. Lightweight preferences use localStorage. All app resources are served from the same origin. Speech is limited to voices the browser reports as local. No analytics or PDF upload endpoint is included.
-- **Settings → Export backup** saves a ZIP with the library, original imports, annotations, progress, preferences and history. Built-in titles use references to their bundled editions. **Import backup** replaces the current library after confirmation. Use a backup you trust. The ZIP and local metadata, including thumbnails and notes from protected documents, are unencrypted. PDF passwords are never saved.
+- **Settings → Export backup** saves a ZIP with the library, original imports, annotations, progress, preferences and history. Built-in titles use references to their bundled editions. **Import backup** replaces the current library after confirmation. Only restore backups you trust. The ZIP, titles, notes, selected passages and reading history are unencrypted. Password-protected PDFs retain their original encryption. Pageora does not save passwords.
+- Protected PDFs have a generic cover. If a previous version saved a first-page preview, unlocking the document once replaces that preview in the library. Old ZIPs may still contain previews. New backups omit imported previews. Restore regenerates covers from unlocked PDFs and checks password-protected page counts on the next unlock.
+- This version reads v1 and v2 backups and writes v2. Use this build or a compatible newer version to restore a new backup. The in-memory backup limits are 512 MiB for the ZIP and its expanded contents, 32 MiB for metadata, 10,000 imported PDFs and 100,000 pages per book. Keep original files separately, especially for larger libraries. Low-memory devices may run out of space below these limits.
 - Storage estimates are approximate. Private browsing, site-data clearing or quota pressure may erase books. Save backups regularly, especially before changing host. **Clear local data** erases the library, history and preferences, leaving the offline application files cached.
 - **Export** in the reader creates a JSON annotation file or an annotated PDF copy. Drawings and text marks become page graphics. Sticky notes are PDF comments, whose appearance varies by viewer. A password-protected document requires explicit confirmation to create an unprotected rasterized copy. The stored source PDF remains unchanged.
 
@@ -59,7 +63,7 @@ npx playwright install chromium
 npm test
 ```
 
-The suite starts its own preview server on port 5297. It covers real PDF rendering, text and image orientation, selection geometry, drawing, sticky notes, undo/redo, annotated export, storage round trips, offline reload, large-book navigation, password handling, corner dragging, keyboard shortcuts and emulated mobile gestures.
+The suite starts its own preview server on port 5297. It covers real PDF rendering, text and image orientation, selection geometry, drawing, sticky notes, undo/redo, annotated export, storage round trips, offline reload, large-book navigation, password handling, corner dragging, keyboard shortcuts and emulated mobile gestures. Security regression checks cover response headers online and offline, rejected backups, rollback on storage failure and protected PDF privacy across export and restore.
 
 ## Assets and sources
 

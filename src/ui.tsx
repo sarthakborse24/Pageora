@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode, type ButtonHTMLAttributes } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type ButtonHTMLAttributes } from 'react'
 import { X, type LucideIcon } from 'lucide-react'
 export function Icon({
   icon: Glyph,
@@ -57,6 +57,56 @@ export function Modal({
       </div>
     </dialog>
   )
+}
+export function usePDFPassword() {
+  const [retry, setRetry] = useState<boolean>()
+  const pending = useRef<((value: string | null) => void) | null>(null)
+  const active = useRef(true)
+  useEffect(() => {
+    active.current = true
+    return () => {
+      active.current = false
+      pending.current?.(null)
+      pending.current = null
+    }
+  }, [])
+  function askPassword(incorrect: boolean) {
+    return new Promise<string | null>((resolve) => {
+      if (!active.current || pending.current) return resolve(null)
+      pending.current = resolve
+      setRetry(incorrect)
+    })
+  }
+  function finish(value: string | null) {
+    pending.current?.(value)
+    pending.current = null
+    setRetry(undefined)
+  }
+  const passwordDialog = retry !== undefined && (
+    <Modal title="Unlock PDF" close={() => finish(null)}>
+      <form
+        autoComplete="off"
+        onSubmit={(event) => {
+          event.preventDefault()
+          const input = event.currentTarget.querySelector('input')!
+          finish(input.value)
+          input.value = ''
+        }}
+      >
+        {retry && <span role="alert">Incorrect password. Try again.</span>}
+        <input
+          type="password"
+          aria-label="PDF password"
+          placeholder="PDF password"
+          autoComplete="off"
+          required
+          autoFocus
+        />
+        <button className="primary">Unlock</button>
+      </form>
+    </Modal>
+  )
+  return { askPassword, passwordDialog }
 }
 export function Toggle({
   label,

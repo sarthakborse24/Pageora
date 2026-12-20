@@ -46,11 +46,11 @@ test('canceling a password prompt releases the upload queue', async ({ page: p }
     stream.text('Protected file')
     stream.end()
   })
-  p.once('dialog', (d) => d.dismiss())
   await p
     .locator('input[type=file]')
     .setInputFiles({ name: 'Protected.pdf', mimeType: 'application/pdf', buffer })
-  await expect(p.getByRole('status')).toBeVisible()
+  await p.getByLabel('PDF password').press('Escape')
+  await expect(p.getByRole('status')).toContainText('canceled')
   await expect(p.getByText('Add PDFs')).toBeEnabled()
   await expect(p.locator('.book')).toHaveCount(6)
 })

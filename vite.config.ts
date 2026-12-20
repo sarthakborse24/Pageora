@@ -2,6 +2,19 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { headers } from './vercel.json'
+
+// Share the same policy across preview, Vercel, Cloudflare Pages and Netlify.
+const common = headers.find((rule) => rule.source === '/(.*)')!.headers
+const responseHeaders = Object.fromEntries(common.map(({ key, value }) => [key, value]))
+const staticHeaders = headers
+  .map(({ source, headers }) =>
+    [
+      source === '/(.*)' ? '/*' : source,
+      ...headers.map(({ key, value }) => '  ' + key + ': ' + value),
+    ].join('\n'),
+  )
+  .join('\n\n')
 const targets = {
   'pdfjs-dist/cmaps': 'cmaps',
   'pdfjs-dist/wasm': 'wasm',
@@ -19,11 +32,23 @@ export default defineConfig({
     {
       name: 'offline-library',
       apply: 'build',
+      transformIndexHtml() {
+        // A fallback for hosts without custom HTTP headers. Framing requires an HTTP header.
+        const policy = responseHeaders['Content-Security-Policy'].replace(/; frame-ancestors [^;]+/, '')
+        return [
+          {
+            tag: 'meta',
+            attrs: { 'http-equiv': 'Content-Security-Policy', content: policy },
+            injectTo: 'head-prepend',
+          },
+        ]
+      },
       closeBundle() {
         const files = readdirSync('dist', { recursive: true, withFileTypes: true })
-          .filter((f) => f.isFile() && f.name !== 'sw.js')
+          .filter((f) => f.isFile() && !['sw.js', '_headers'].includes(f.name))
           .map((f) => (f.parentPath + '/' + f.name).replaceAll('\\', '/').replace(/^.*?dist\//, '/'))
-        const hash = createHash('sha256')
+        const hash = createHash('sha256').update(staticHeaders)
+        writeFileSync('dist/_headers', staticHeaders + '\n')
         for (const f of files) hash.update(f).update(readFileSync('dist' + f))
         const source = readFileSync('tools/sw.js', 'utf8')
         writeFileSync(
@@ -38,5 +63,6 @@ export default defineConfig({
       },
     },
   ],
+  preview: { headers: responseHeaders },
   build: { target: 'es2022' },
 })

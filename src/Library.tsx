@@ -34,18 +34,18 @@ import {
   type Book,
   type Settings as Config,
   progress,
-  backup,
-  restore,
   clear,
   duration,
   dateKey,
   errorText,
 } from './store'
-import { Icon, Logo, Modal } from './ui'
+import { backup, restore } from './backup'
+import { Icon, Logo, Modal, usePDFPassword } from './ui'
 const tabs = ['Library', 'Favorites', 'Collections', 'Reading stats']
 const symbols = [LibraryBig, Heart, FolderOpen, ChartNoAxesColumn]
 type Props = Config & { open: (b: Book) => void; notify: (s: string) => void }
 export default function Library({ prefs, set, open, notify }: Props) {
+  const { askPassword, passwordDialog } = usePDFPassword()
   const books = useLiveQuery(() => db.books.toArray(), [], [])
   const shelves: string[] = useLiveQuery(
     async () => (await db.meta.get('library'))?.shelves || [],
@@ -96,7 +96,7 @@ export default function Library({ prefs, set, open, notify }: Props) {
       for (const file of files) {
         work('Adding ' + file.name)
         try {
-          await importPDF(file)
+          await importPDF(file, askPassword)
         } catch (e) {
           errors.push(file.name + ' · ' + errorText(e))
         }
@@ -201,6 +201,7 @@ export default function Library({ prefs, set, open, notify }: Props) {
         upload([...e.dataTransfer.files])
       }}
     >
+      {passwordDialog}
       <header>
         <div className="wrap row between">
           <button onClick={() => choose(0)}>
@@ -537,7 +538,8 @@ function Preferences({
       )}
       <p>
         Your PDFs stay in this browser. Clearing site data or running low on space can erase them. Save
-        regular backups.
+        regular backups. Backups contain unencrypted notes, reading history and book details, even for
+        password-protected PDFs. Store them privately and only restore backups you trust.
       </p>
       <small className="row">
         <Monitor size={16} />

@@ -38,30 +38,51 @@ import {
   Trash2,
   MoreHorizontal,
 } from 'lucide-react'
-import { db, type Book, type Mark, type Settings, source, errorText, track, duration } from './store'
+import {
+  db,
+  type Book,
+  type Mark,
+  type Settings,
+  source,
+  errorText,
+  track,
+  duration,
+  protectedCover,
+} from './store'
 import { type Doc, type Page, type Analysis, loadPDF, norm, pageText, clamp } from './pdf'
 import { Sheet, type Tool, type Selection, dimensions } from './Sheet'
 import { rustle, turnAnimation } from './turn'
-import { Icon, Modal } from './ui'
+import { Icon, Modal, usePDFPassword } from './ui'
 import Panels, { type Panel } from './Panels'
 import './reader.css'
 type Props = Settings & { book: Book; close: () => void; notify: (s: string) => void }
 export default function Reader(props: Props) {
-  const [loaded, ready] = useState<{ doc: Doc; password: string }>(),
+  const { askPassword, passwordDialog } = usePDFPassword()
+  const [loaded, ready] = useState<{ doc: Doc; encrypted: boolean }>(),
     [error, fail] = useState('')
   useEffect(() => {
     let alive = true,
       doc: Doc | undefined
     source(props.book.id)
-      .then((file) => loadPDF(file))
+      .then((file) => loadPDF(file, askPassword))
       .then((result) => {
         doc = result.doc
         if (!alive) {
           void doc.destroy()
           return
         }
+        if (doc.numPages !== props.book.pages) {
+          void doc.destroy()
+          doc = undefined
+          throw Error('The PDF does not match this library entry.')
+        }
         ready(result)
-        db.books.update(props.book.id, { opened: Date.now() })
+        db.books
+          .update(props.book.id, {
+            opened: Date.now(),
+            ...(result.encrypted && { cover: protectedCover }),
+          })
+          .catch(() => props.notify('Could not update this library entry.'))
       })
       .catch((e) => fail(errorText(e)))
     return () => {
@@ -70,9 +91,10 @@ export default function Reader(props: Props) {
     }
   }, [])
   return loaded ? (
-    <Desk {...props} doc={loaded.doc} encrypted={!!loaded.password} />
+    <Desk {...props} doc={loaded.doc} encrypted={loaded.encrypted} />
   ) : (
     <div className="loading">
+      {passwordDialog}
       {error || 'Opening book…'}
       <button className="primary" onClick={props.close}>
         Back to library
@@ -866,6 +888,7 @@ function Desk({
           <Panels
             {...{
               panel,
+              encrypted,
               prefs,
               set,
               book,
@@ -888,6 +911,7 @@ function Desk({
       )}
       {note && (
         <Modal title={note.text ? 'Edit note' : 'Sticky note'} close={() => write(undefined)}>
+          {encrypted && <p>Notes are saved without a password in this browser and in backups.</p>}
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -900,6 +924,7 @@ function Desk({
           >
             <textarea
               autoFocus
+              spellCheck={!encrypted}
               required
               name="body"
               rows={5}

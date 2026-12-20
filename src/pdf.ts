@@ -6,7 +6,7 @@ import {
   type PDFPageProxy,
 } from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import { db, empty, type Box, type Point } from './store'
+import { db, empty, protectedCover, type Box, type Point } from './store'
 GlobalWorkerOptions.workerSrc = worker
 export type Doc = PDFDocumentProxy
 export type Page = PDFPageProxy
@@ -29,34 +29,56 @@ export function rotateBox([x, y, w, h]: Box, r: number): Box {
     b = rotate([x + w, y + h], r)
   return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])]
 }
-export async function loadPDF(file: Blob, password = '') {
+type AskPassword = (incorrect: boolean) => Promise<string | null>
+async function startPDF(file: Blob) {
   const engine = location.origin + '/engine/'
-  const task = getDocument({
+  return getDocument({
     data: await file.arrayBuffer(),
-    password,
+    canvasMaxAreaInBytes: 64 * 1024 * 1024,
     isEvalSupported: false,
     standardFontDataUrl: engine + 'fonts/',
     cMapUrl: engine + 'cmaps/',
     cMapPacked: true,
     wasmUrl: engine + 'wasm/',
   })
-  task.onPassword = (submit: (s: string | Error) => void, reason: number) => {
-    const reply = window.prompt(
-      reason === PasswordResponses.INCORRECT_PASSWORD
-        ? 'Incorrect password. Try again'
-        : 'Enter the password for this PDF',
-    )
+}
+
+// An encrypted backup can be recognized without asking for a password.
+// Its actual page count is checked by the reader on the next unlock.
+export async function restoreCover(file: Blob, pages: number) {
+  const task = await startPDF(file)
+  try {
+    const doc = await task.promise
+    if (doc.numPages !== pages) throw Error('Page count mismatch')
+    return await makeCover(doc)
+  } catch (error) {
+    if ((error as Error).name === 'PasswordException') return protectedCover
+    throw Error('Invalid or mismatched PDF in backup.')
+  } finally {
+    await task.destroy()
+  }
+}
+
+export async function loadPDF(file: Blob, askPassword: AskPassword) {
+  const task = await startPDF(file)
+  let encrypted = false
+  let canceled = false
+  task.onPassword = async (submit: (s: string | Error) => void, reason: number) => {
+    encrypted = true
+    const reply = await askPassword(reason === PasswordResponses.INCORRECT_PASSWORD)
     if (reply === null) {
+      canceled = true
       submit(Error('Password entry canceled'))
       return
     }
-    password = reply
     submit(reply)
   }
   try {
-    return { doc: await task.promise, password }
+    const doc = await task.promise
+    return { doc, encrypted }
   } catch (err) {
     void task.destroy()
+    if (canceled) throw Error('Password entry canceled.')
     throw Error(
       (err as Error).name === 'InvalidPDFException'
         ? 'This PDF is damaged or invalid.'
@@ -73,19 +95,22 @@ export async function imageOf(p: Page, width: number) {
   await p.render({ canvas, viewport }).promise
   return canvas
 }
-export async function importPDF(file: File) {
+async function makeCover(doc: Doc) {
+  const canvas = await imageOf(await doc.getPage(1), 430)
+  return canvas.toDataURL('image/jpeg', 0.88)
+}
+export async function importPDF(file: File, askPassword: AskPassword) {
   if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') throw Error('Choose a PDF file.')
-  const { doc } = await loadPDF(file)
+  const { doc, encrypted } = await loadPDF(file, askPassword)
   try {
-    const p = await doc.getPage(1),
-      image = await imageOf(p, 430)
+    const cover = encrypted ? protectedCover : await makeCover(doc)
     const id = crypto.randomUUID()
     const book = {
       ...empty,
       id,
       title: file.name.replace(/\.pdf$/i, '') || 'Untitled',
       author: '',
-      cover: image.toDataURL('image/jpeg', 0.88),
+      cover,
       pages: doc.numPages,
       added: Date.now(),
     }
@@ -131,6 +156,7 @@ async function createDetector() {
   const root = location.origin + '/engine'
   return createWorker('osd', OEM.TESSERACT_ONLY, {
     workerPath: root + '/ocr.js',
+    workerBlobURL: false,
     corePath: root + '/core.js',
     langPath: root,
     legacyCore: true,

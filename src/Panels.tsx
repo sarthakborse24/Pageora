@@ -15,6 +15,7 @@ export type Panel =
   | 'Read aloud'
 type Props = Settings & {
   panel: Panel
+  encrypted: boolean
   close: () => void
   doc: Doc
   book: Book
@@ -412,6 +413,9 @@ export default function Panels(props: Props) {
               <FileDown />
               Annotated PDF
             </button>
+            {props.encrypted && (
+              <small>Exported notes and selected text will be readable without a password.</small>
+            )}
             <button
               onClick={() =>
                 save(

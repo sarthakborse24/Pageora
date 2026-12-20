@@ -8,7 +8,11 @@ self.addEventListener('install', (event) =>
     (async () => {
       const cache = await caches.open(version)
       for (let i = 0; i < paths.length; i += 14)
-        await cache.addAll(paths.slice(i, i + 14).map((url) => new Request(url, { cache: 'reload' })))
+        await cache.addAll(
+          paths
+            .slice(i, i + 14)
+            .map((url) => new Request(url, { cache: 'reload', redirect: 'error', mode: 'same-origin' })),
+        )
       await self.skipWaiting()
     })(),
   ),
@@ -26,6 +30,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url)
   if (url.origin !== location.origin || event.request.method !== 'GET') return
   const navigation = event.request.mode === 'navigate'
+  if (navigation && ![shell, '/index.html'].includes(url.pathname)) return
+  if (!navigation && (url.search || event.request.headers.has('range'))) return
   const path = navigation ? shell : url.pathname
   if (paths.includes(path))
     event.respondWith(

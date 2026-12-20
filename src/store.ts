@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import classics from './classics.json'
+export const protectedCover = '/mark.svg'
 export type Point = [number, number]
 export type Box = [number, number, number, number]
 export type Mark = {
@@ -65,9 +66,32 @@ export const defaults = {
 }
 export type Prefs = typeof defaults
 export type Settings = { prefs: Prefs; set: (v: Partial<Prefs>) => void }
+export function parsePreferences(value: unknown): Prefs {
+  const prefs = value as Prefs
+  if (
+    !prefs ||
+    typeof prefs !== 'object' ||
+    Object.keys(prefs).some((k) => !Object.hasOwn(defaults, k)) ||
+    !Object.entries(defaults).every(([k, v]) => typeof prefs[k as keyof Prefs] === typeof v) ||
+    !prefs.keys ||
+    Object.keys(prefs.keys).length !== Object.keys(defaults.keys).length ||
+    !Object.keys(defaults.keys).every((k) => {
+      const key = prefs.keys[k as keyof Prefs['keys']]
+      return typeof key === 'string' && key.length > 0 && key.length <= 64
+    }) ||
+    !['Recent', 'Title', 'Progress', 'Added'].includes(prefs.sort) ||
+    !['Light', 'Dark', 'Sepia', 'Warm', 'Wood', 'Minimal', 'Custom'].includes(prefs.theme) ||
+    !/^#[a-f\d]{6}$/i.test(prefs.background) ||
+    !(prefs.brightness >= 40 && prefs.brightness <= 130) ||
+    !(prefs.speed >= 200 && prefs.speed <= 1500) ||
+    prefs.voice.length > 2048
+  )
+    throw Error('Invalid backup settings.')
+  return prefs
+}
 export function preferences(): Prefs {
   try {
-    return { ...defaults, ...JSON.parse(localStorage.pageora) }
+    return parsePreferences({ ...defaults, ...JSON.parse(localStorage.pageora) })
   } catch {
     return defaults
   }
@@ -123,74 +147,10 @@ export const errorText = (err: unknown) => (err instanceof Error ? err.message :
 export function save(file: Blob, name: string) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(file)
-  a.download = name
+  // Keep the app-provided extension readable even for titles with direction overrides.
+  a.download = name.replace(/[\\/:*?"<>|\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '_')
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 60000)
-}
-export async function backup() {
-  const { zipSync, strToU8 } = await import('fflate')
-  const [books, days, meta] = await Promise.all([
-    db.books.toArray(),
-    db.days.toArray(),
-    db.meta.toArray(),
-  ])
-  const data: Record<string, Uint8Array> = {
-    'library.json': strToU8(JSON.stringify({ version: 1, books, days, meta, prefs: preferences() })),
-  }
-  for (const b of books)
-    if (b.added > 0) data[b.id + '.pdf'] = new Uint8Array(await (await source(b.id)).arrayBuffer())
-  save(new Blob([zipSync(data, { level: 0 }) as BlobPart]), 'Pageora-' + dateKey() + '.zip')
-}
-export async function restore(zip: File) {
-  const { unzipSync, strFromU8 } = await import('fflate')
-  const data = unzipSync(new Uint8Array(await zip.arrayBuffer()))
-  const { books, days, meta, prefs, version } = JSON.parse(strFromU8(data['library.json']))
-  if (
-    !prefs?.keys ||
-    !Object.keys(defaults.keys).every((k) => typeof prefs.keys[k] === 'string') ||
-    !/^#[a-f\d]{6}$/i.test(prefs.background)
-  )
-    throw Error('Invalid backup settings')
-  if (
-    version !== 1 ||
-    !Array.isArray(books) ||
-    !Array.isArray(days) ||
-    !Array.isArray(meta) ||
-    !meta.some((m) => m.key === 'library')
-  )
-    throw Error('Invalid Pageora backup')
-  await db.transaction('rw', db.tables, async () => {
-    for (const t of db.tables) await t.clear()
-    for (const b of books as Book[]) {
-      if (
-        typeof b.title !== 'string' ||
-        !Number.isInteger(b.pages) ||
-        b.pages < 1 ||
-        !b.rot ||
-        !Array.isArray(b.bookmarks) ||
-        !Array.isArray(b.marks) ||
-        !Array.isArray(b.shelves) ||
-        b.marks.some(
-          (m) => !/^#[0-9a-f]{6}$/i.test(m.color) || !Array.isArray(m.boxes) || !Array.isArray(m.points),
-        )
-      )
-        throw Error('Invalid book')
-      if (classics.some((c) => c.id === b.id)) b.cover = '/books/' + b.id + '.jpg'
-      else {
-        const bytes = data[b.id + '.pdf']
-        if (!bytes || !/^data:image\/(jpeg|png|webp);base64,/.test(b.cover))
-          throw Error('Missing book data')
-        await db.files.put({
-          id: b.id,
-          file: new Blob([bytes as BlobPart], { type: 'application/pdf' }),
-        })
-      }
-      await db.books.add(b)
-    }
-    await db.days.bulkAdd(days)
-    await db.meta.bulkAdd(meta)
-  })
-  localStorage.pageora = JSON.stringify(prefs)
 }
 export async function clear() {
   await db.transaction('rw', db.tables, async () => {
