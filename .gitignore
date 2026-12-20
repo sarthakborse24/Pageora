@@ -1,0 +1,8 @@
+node_modules/
+dist/
+work/
+test-results/
+playwright-report/
+public/engine/
+*.log
+Pageora-static.zip

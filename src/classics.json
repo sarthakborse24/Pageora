@@ -1,0 +1,38 @@
+[
+  {
+    "id": "64317",
+    "title": "The Great Gatsby",
+    "author": "F. Scott Fitzgerald",
+    "pages": 204
+  },
+  {
+    "id": "1342",
+    "title": "Pride and Prejudice",
+    "author": "Jane Austen",
+    "pages": 489
+  },
+  {
+    "id": "2701",
+    "title": "Moby Dick",
+    "author": "Herman Melville",
+    "pages": 849
+  },
+  {
+    "id": "17396",
+    "title": "The Secret Garden",
+    "author": "Frances Hodgson Burnett",
+    "pages": 316
+  },
+  {
+    "id": "35",
+    "title": "The Time Machine",
+    "author": "H. G. Wells",
+    "pages": 122
+  },
+  {
+    "id": "1661",
+    "title": "The Adventures of Sherlock Holmes",
+    "author": "Arthur Conan Doyle",
+    "pages": 400
+  }
+]
