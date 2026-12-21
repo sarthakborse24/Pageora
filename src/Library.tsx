@@ -31,6 +31,7 @@ import {
 } from 'lucide-react'
 import {
   db,
+  coverUrl,
   type Book,
   type Settings as Config,
   progress,
@@ -127,7 +128,7 @@ export default function Library({ prefs, set, open, notify }: Props) {
       <article className={small ? 'resume' : 'book'} key={b.id}>
         <button className="cover" onClick={() => open(b)} aria-label={'Read ' + b.title}>
           <img
-            src={b.cover}
+            src={coverUrl(b)}
             draggable={false}
             loading="lazy"
             style={b.added > 0 ? { objectFit: 'contain', background: 'white' } : undefined}

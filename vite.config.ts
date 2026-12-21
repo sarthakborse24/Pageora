@@ -26,12 +26,31 @@ const targets = {
 mkdirSync('public/engine', { recursive: true })
 for (const [src, dest] of Object.entries(targets))
   cpSync('node_modules/' + src, 'public/engine/' + dest, { recursive: true })
+// Book IDs are stable across releases, but covers and PDF content can change.
+const editions = Object.fromEntries(
+  readdirSync('public/books')
+    .filter((name) => /^\d+\.(jpg|pdf)$/.test(name))
+    .map((name) => {
+      const file = '/books/' + name
+      const hash = createHash('sha256')
+        .update(readFileSync('public' + file))
+        .digest('hex')
+        .slice(0, 16)
+      return [file, file.replace('.', '-' + hash + '.')]
+    }),
+)
 export default defineConfig({
+  define: { __BOOK_URLS__: JSON.stringify(editions) },
   plugins: [
     react(),
     {
       name: 'offline-library',
       apply: 'build',
+      buildStart() {
+        for (const [path, url] of Object.entries(editions)) {
+          this.emitFile({ type: 'asset', fileName: url.slice(1), source: readFileSync('public' + path) })
+        }
+      },
       transformIndexHtml() {
         // A fallback for hosts without custom HTTP headers. Framing requires an HTTP header.
         const policy = responseHeaders['Content-Security-Policy'].replace(/; frame-ancestors [^;]+/, '')
@@ -47,6 +66,7 @@ export default defineConfig({
         const files = readdirSync('dist', { recursive: true, withFileTypes: true })
           .filter((f) => f.isFile() && !['sw.js', '_headers'].includes(f.name))
           .map((f) => (f.parentPath + '/' + f.name).replaceAll('\\', '/').replace(/^.*?dist\//, '/'))
+          .filter((path) => !Object.hasOwn(editions, path))
         const hash = createHash('sha256').update(staticHeaders)
         writeFileSync('dist/_headers', staticHeaders + '\n')
         for (const f of files) hash.update(f).update(readFileSync('dist' + f))

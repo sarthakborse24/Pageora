@@ -1,5 +1,15 @@
 import Dexie, { type Table } from 'dexie'
 import classics from './classics.json'
+declare const __BOOK_URLS__: Record<string, string>
+function editionUrl(id: string, format: 'jpg' | 'pdf') {
+  const path = '/books/' + id + '.' + format
+  return import.meta.env.PROD ? __BOOK_URLS__[path] : path
+}
+
+// Older installations and restored backups store the original unversioned path.
+export function coverUrl(book: Book) {
+  return book.added > 0 ? book.cover : editionUrl(book.id, 'jpg')
+}
 export const protectedCover = '/mark.svg'
 export type Point = [number, number]
 export type Box = [number, number, number, number]
@@ -130,7 +140,7 @@ export async function start() {
 }
 export async function source(id: string) {
   if (classics.some((b) => b.id === id)) {
-    const r = await fetch('/books/' + id + '.pdf')
+    const r = await fetch(editionUrl(id, 'pdf'))
     if (!r.ok) throw Error('This edition is unavailable. Reconnect and try again.')
     return r.blob()
   }
